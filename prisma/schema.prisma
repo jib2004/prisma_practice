@@ -1,0 +1,101 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+//Define your database schema here
+model User {
+  id               Int              @id @default(autoincrement())
+  //name      type    @attribute - attributes are optional
+  email            String           @unique
+  age              Int
+  name             String?
+  role             Role             @default(USER)
+  posts            Post[]           @relation("Posts")
+  favoritePosts    Post[]           @relation("FavouritedPosts")
+  password         String   
+  // profile   Profile?
+  // preferences Json?
+  // blob     Bytes
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  userPreference   UserPreferences? @relation(fields: [userPreferenceId], references: [id])
+  userPreferenceId String?           @unique
+
+  //block based attributes @@
+  @@unique([age, name]) //compound unique key'])
+  @@index([email]) //compound index key'])
+}
+
+model UserPreferences {
+  id           String  @id @default(uuid())
+  emailUpdates Boolean
+  user         User?
+  smsUpdates   Boolean @default(false)
+  theme        String @default("light")
+}
+
+model Post {
+  id            String     @id @default(uuid())
+  title         String
+  rating        Float
+  //      //or Decimal
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  author        User       @relation("Posts", fields: [authorId], references: [id])
+  authorId      Int
+  favoritedBy   User       @relation("FavouritedPosts", fields: [favoritedById], references: [id])
+  favoritedById Int
+  categories    Category[]
+
+  // @@id( [title]) //compound primary key
+}
+
+model Category {
+  id    String @id @default(uuid())
+  name  String @unique
+  posts Post[]
+  todos Todo[]
+}
+
+
+model Todo{
+  id   String @id @default(uuid())
+  title String   @db.VarChar(250)
+  completed Boolean @default(false)
+  Category Category? @relation(fields: [categoryId], references: [id])
+  categoryId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([title])
+}
+
+enum Role {
+  USER
+  ADMIN
+  EDITOR
+}
+
+//npx prisma migrate dev - To create migration and push to db or to apply changes to db locally
+//npx prisma db push - To push changes to db without creating migration
+//npx prisma studio - To open prisma studio
+//npx prisma generate - To generate prisma client
+//npx prisma migrate reset - To reset the db and apply all migrations afresh
+//npx prisma migrate status - To check the status of migrations
+//npx prisma db pull - To pull the db schema to prisma schema file
+//npx prisma format - To format the prisma schema file
+//npx prisma validate - To validate the prisma schema file
+//npx prisma db seed - To run the seed script
+//npx prisma - To see all the commands available
+// npx prisma migrate dev --name init
